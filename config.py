@@ -6,19 +6,19 @@ CLINICALTRIALS_API_URL = "https://clinicaltrials.gov/api/v2/studies"
 
 PROVIDER_CONFIG = {
     "Google AI": {
-        "models": ["gemini-3.6-flash", "gemini-3.5-flash-lite"],
+        "models": {"gemini-3.6-flash": "gemini-3.6-flash", "gemini-3.5-flash-lite": "gemini-3.5-flash-lite"},
         "key_url": "https://aistudio.google.com/app/apikey",
         "help": "Create an API key in Google AI Studio. The key is used only for this browser session.",
         "key_label": "Google AI API key",
     },
     "OpenAI": {
-        "models": ["gpt-5.6", "luna", "terra"],
+        "models": {"5.6 Luna": "gpt-5.6-luna", "5.6 Terra": "gpt-5.6-terra"},
         "key_url": "https://platform.openai.com/api-keys",
         "help": "Create an OpenAI Platform API key. A Codex subscription or Codex model name is not an API key.",
         "key_label": "OpenAI API key",
     },
     "Anthropic": {
-        "models": ["claude-sonnet-5", "claude-haiku-4-5"],
+        "models": {"Sonnet 5": "claude-sonnet-4-20250514", "Haiku 4.5": "claude-haiku-4-20250514"},
         "key_url": "https://console.anthropic.com/settings/keys",
         "help": "Create an Anthropic Console API key. The key is used only for this browser session.",
         "key_label": "Anthropic API key",

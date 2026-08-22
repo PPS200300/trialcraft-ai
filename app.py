@@ -86,12 +86,18 @@ def sidebar_inputs() -> dict:
         frameworks = core_lenses + multi_region_lenses + electronic_lenses + device_lenses
         with st.expander("AI-assisted design review", expanded=False):
             provider = st.selectbox("AI provider", list(PROVIDER_CONFIG))
-            model = st.selectbox("Model", PROVIDER_CONFIG[provider]["models"])
+            provider_models = PROVIDER_CONFIG[provider]["models"]
+            if isinstance(provider_models, dict):
+                model_labels = list(provider_models.keys())
+                selected_model_label = st.selectbox("Model", model_labels)
+                model_name = provider_models[selected_model_label]
+            else:
+                model_name = st.selectbox("Model", provider_models)
             st.caption(PROVIDER_CONFIG[provider]["help"])
             st.link_button("Get an API key", PROVIDER_CONFIG[provider]["key_url"], use_container_width=True)
             api_key = st.text_input(PROVIDER_CONFIG[provider]["key_label"], type="password", help="Used only for this browser session. It is not written to the Excel dossier.")
         run = st.button("Generate planning dossier", type="primary", use_container_width=True)
-    return {"indication": indication, "phase": phase, "study_type": study_type, "primary_endpoint": primary_endpoint, "design_framework": design_framework, "intervention": intervention, "comparator": comparator, "target_sample_size": target_sample_size, "alpha": alpha, "target_power": target_power, "hazard_ratio": hazard_ratio, "event_proportion": event_proportion, "dropout_rate": dropout_rate, "allocation_ratio": allocation_ratio, "frameworks": frameworks, "api_key": api_key, "provider": provider, "model_name": model, "run": run}
+    return {"indication": indication, "phase": phase, "study_type": study_type, "primary_endpoint": primary_endpoint, "design_framework": design_framework, "intervention": intervention, "comparator": comparator, "target_sample_size": target_sample_size, "alpha": alpha, "target_power": target_power, "hazard_ratio": hazard_ratio, "event_proportion": event_proportion, "dropout_rate": dropout_rate, "allocation_ratio": allocation_ratio, "frameworks": frameworks, "api_key": api_key, "provider": provider, "model_name": model_name, "run": run}
 
 
 def show_dashboard(state: dict) -> None:
