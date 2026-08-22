@@ -12,13 +12,13 @@ PROVIDER_CONFIG = {
         "key_label": "Google AI API key",
     },
     "OpenAI": {
-        "models": ["gpt-5.6"],
+        "models": ["gpt-5.6", "luna", "terra"],
         "key_url": "https://platform.openai.com/api-keys",
         "help": "Create an OpenAI Platform API key. A Codex subscription or Codex model name is not an API key.",
         "key_label": "OpenAI API key",
     },
     "Anthropic": {
-        "models": ["claude-sonnet-4-5-20250929"],
+        "models": ["claude-sonnet-5", "claude-haiku-4-5"],
         "key_url": "https://console.anthropic.com/settings/keys",
         "help": "Create an Anthropic Console API key. The key is used only for this browser session.",
         "key_label": "Anthropic API key",
