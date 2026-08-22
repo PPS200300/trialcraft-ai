@@ -51,9 +51,11 @@ button[data-baseweb="tab"]:hover, button[role="tab"]:hover { color:#17231e !impo
 label, [data-testid="stWidgetLabel"] p { color:var(--ink) !important; font-size: 0.88rem !important; }
 div[data-testid="stExpander"], div[data-testid="stMultiSelect"] [role="group"] { border:1px solid var(--line) !important; background:#fffdf4 !important; border-radius:3px !important; }
 [data-testid="stWidgetLabel"] { display: flex !important; align-items: center !important; justify-content: flex-start !important; gap: 0.35rem !important; margin-bottom: 0.15rem !important; }
-[data-testid="stTooltipIcon"], [data-testid="stTooltipHoverTarget"] { background: transparent !important; background-color: transparent !important; border: none !important; box-shadow: none !important; margin-left: 0.2rem !important; display: inline-flex !important; align-items: center !important; }
-[data-testid="stTooltipIcon"] svg, [data-testid="stTooltipHoverTarget"] svg { width: 13px !important; height: 13px !important; fill: #486154 !important; color: #486154 !important; opacity: 0.85 !important; }
-[data-testid="stTooltipIcon"]:hover svg, [data-testid="stTooltipHoverTarget"]:hover svg { opacity: 1 !important; fill: var(--forest) !important; }
+[data-testid="stSidebar"] [data-testid="stTooltipIcon"], [data-testid="stSidebar"] [data-testid="stTooltipHoverTarget"], [data-testid="stSidebar"] [data-testid="stWidgetLabel"] button { background: transparent !important; background-color: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin-left: 0.15rem !important; display: inline-flex !important; align-items: center !important; }
+[data-testid="stSidebar"] [data-testid="stTooltipIcon"] svg, [data-testid="stSidebar"] [data-testid="stTooltipHoverTarget"] svg, [data-testid="stSidebar"] [data-testid="stWidgetLabel"] button svg { width: 14px !important; height: 14px !important; fill: #64746a !important; color: #64746a !important; opacity: 0.85 !important; }
+[data-testid="stSidebar"] [data-testid="stTooltipIcon"]:hover svg, [data-testid="stSidebar"] [data-testid="stTooltipHoverTarget"]:hover svg, [data-testid="stSidebar"] [data-testid="stWidgetLabel"] button:hover svg { fill: #245443 !important; opacity: 1 !important; }
+div[data-baseweb="popover"], div[data-baseweb="tooltip"], [data-testid="stTooltipContent"] { background: #d9ded5 !important; color: #17231e !important; border: 1.5px solid #ffffff !important; box-shadow: 0 4px 18px rgba(255, 255, 255, 0.45), 0 2px 8px rgba(23, 35, 30, 0.18) !important; border-radius: 6px !important; font-size: 0.82rem !important; }
+div[data-baseweb="popover"] *, div[data-baseweb="tooltip"] *, [data-testid="stTooltipContent"] * { color: #17231e !important; }
 </style>
 """, unsafe_allow_html=True)
 
