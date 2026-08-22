@@ -6,7 +6,14 @@ from langgraph.graph import END, START, StateGraph
 
 from core.benchmarks_api import fetch_benchmark_trials
 from core.protocol_design import ai_refine_blueprint, compliance_checklist, deterministic_blueprint, source_catalog
-from core.stats_engine import SurvivalAssumptions, compute_survival_feasibility
+from core.stats_engine import (
+    BinaryAssumptions,
+    ContinuousAssumptions,
+    SurvivalAssumptions,
+    compute_binary_feasibility,
+    compute_continuous_feasibility,
+    compute_survival_feasibility,
+)
 from graph.state import TrialDesignState
 
 
@@ -21,11 +28,43 @@ def _validate(state: TrialDesignState) -> dict[str, Any]:
 
 def _stats(state: TrialDesignState) -> dict[str, Any]:
     d = state["inputs"]
-    assumptions = SurvivalAssumptions(
-        alpha=float(d["alpha"]), target_power=float(d["target_power"]), hazard_ratio=float(d["hazard_ratio"]),
-        allocation_ratio=float(d["allocation_ratio"]), expected_event_proportion=float(d["event_proportion"]), dropout_rate=float(d["dropout_rate"]),
-    )
-    return {"stats_data": compute_survival_feasibility(assumptions)}
+    endpoint_type = d.get("endpoint_type", "Time-to-Event (Survival)")
+    
+    if endpoint_type == "Binary (Proportions / Response Rate)":
+        assumptions = BinaryAssumptions(
+            alpha=float(d.get("alpha", 0.05)),
+            target_power=float(d.get("target_power", 0.80)),
+            p_control=float(d.get("p_control", 0.30)),
+            p_experimental=float(d.get("p_experimental", 0.50)),
+            allocation_ratio=float(d.get("allocation_ratio", 1.0)),
+            dropout_rate=float(d.get("dropout_rate", 0.10)),
+            is_non_inferiority=bool(d.get("is_non_inferiority", False)),
+            non_inferiority_margin=float(d.get("non_inferiority_margin", 0.10)),
+        )
+        return {"stats_data": compute_binary_feasibility(assumptions)}
+    elif endpoint_type == "Continuous (Means / Change from Baseline)":
+        assumptions = ContinuousAssumptions(
+            alpha=float(d.get("alpha", 0.05)),
+            target_power=float(d.get("target_power", 0.80)),
+            mean_difference=float(d.get("mean_difference", 0.50)),
+            standard_deviation=float(d.get("standard_deviation", 1.20)),
+            allocation_ratio=float(d.get("allocation_ratio", 1.0)),
+            dropout_rate=float(d.get("dropout_rate", 0.10)),
+            is_non_inferiority=bool(d.get("is_non_inferiority", False)),
+            non_inferiority_margin=float(d.get("non_inferiority_margin", 0.20)),
+        )
+        return {"stats_data": compute_continuous_feasibility(assumptions)}
+    else:
+        # Default Time-to-Event (Survival)
+        assumptions = SurvivalAssumptions(
+            alpha=float(d.get("alpha", 0.05)),
+            target_power=float(d.get("target_power", 0.80)),
+            hazard_ratio=float(d.get("hazard_ratio", 0.70)),
+            allocation_ratio=float(d.get("allocation_ratio", 1.0)),
+            expected_event_proportion=float(d.get("event_proportion", 0.50)),
+            dropout_rate=float(d.get("dropout_rate", 0.15)),
+        )
+        return {"stats_data": compute_survival_feasibility(assumptions)}
 
 
 def _benchmarks(state: TrialDesignState) -> dict[str, Any]:

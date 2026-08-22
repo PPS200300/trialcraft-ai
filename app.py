@@ -56,35 +56,85 @@ div[data-testid="stExpander"], div[data-testid="stMultiSelect"] [role="group"] {
 
 def sidebar_inputs() -> dict:
     with st.sidebar:
-        st.markdown("<div class='eyebrow'>TrialCraft AI</div>", unsafe_allow_html=True)
-        st.header("Design brief")
+        st.markdown("<div class='eyebrow'>TrialCraft AI · Workbench</div>", unsafe_allow_html=True)
+        st.header("1. Clinical design brief")
         indication = st.text_input("Condition / indication", "Non-small cell lung cancer")
         c1, c2 = st.columns(2)
         phase = c1.selectbox("Phase", ["PHASE1", "PHASE2", "PHASE3", "PHASE4"], index=1, format_func=lambda x: x.replace("PHASE", "Phase "))
-        study_type = c2.selectbox("Study type", ["Drug / biologic", "Medical device", "Behavioural / other"], index=0)
-        primary_endpoint = st.text_input("Primary endpoint", "Progression-free survival")
-        design_framework = st.selectbox("Design framework", ["Randomised, parallel-group, superiority", "Single-arm exploratory", "Randomised, non-inferiority", "Observational planning"], index=0)
-        intervention = st.text_input("Intervention", "")
-        comparator = st.text_input("Comparator", "")
-        target_sample_size = st.number_input("Your planning enrolment target", min_value=10, max_value=10000, value=150, step=10)
+        study_type = c2.selectbox("Study type", ["Drug / biologic", "Medical device", "Cell / Gene therapy", "Behavioural / other"], index=0)
+        
+        endpoint_type = st.selectbox(
+            "Endpoint data type",
+            ["Time-to-Event (Survival)", "Binary (Proportions / Response Rate)", "Continuous (Means / Change from Baseline)"],
+            index=0,
+            help="Determines the underlying statistical planning engine and power calculations."
+        )
+        
+        default_endpoints = {
+            "Time-to-Event (Survival)": "Progression-free survival (PFS)",
+            "Binary (Proportions / Response Rate)": "Objective Response Rate (ORR, RECIST 1.1)",
+            "Continuous (Means / Change from Baseline)": "Change from baseline in tumor lesion sum (mm)",
+        }
+        primary_endpoint = st.text_input("Primary endpoint", default_endpoints.get(endpoint_type, "Overall Survival"))
+        
+        design_framework = st.selectbox(
+            "Design framework",
+            ["Randomised, parallel-group, superiority", "Single-arm exploratory", "Randomised, non-inferiority", "Adaptive dose-expansion", "Observational / Registry planning"],
+            index=0
+        )
+        is_non_inf = "non-inferiority" in design_framework.lower()
+
+        c_int, c_comp = st.columns(2)
+        intervention = c_int.text_input("Intervention", "Investigational Monoclonal Antibody")
+        comparator = c_comp.text_input("Comparator", "Standard of Care Chemotherapy")
+        biomarkers = st.text_input("Target biomarkers / subpopulation", "EGFR Exon 19 del / L858R positive; PD-L1 TPS \u2265 1%")
+        target_sample_size = st.number_input("Your planning enrolment target", min_value=10, max_value=10000, value=180, step=10)
+        
         st.divider()
-        st.header("Statistical assumptions")
-        st.caption("Used only for the approximate two-arm time-to-event planning calculation.")
-        alpha = st.number_input("Two-sided alpha", 0.01, 0.20, 0.05, 0.01)
-        target_power = st.slider("Target power", 0.60, 0.95, 0.80, 0.01)
-        hazard_ratio = st.slider("Expected hazard ratio", 0.40, 0.95, 0.70, 0.01)
-        event_proportion = st.slider("Expected event proportion", 0.10, 0.95, 0.50, 0.05)
-        dropout_rate = st.slider("Expected dropout", 0.00, 0.40, 0.15, 0.01)
-        allocation_ratio = st.select_slider("Experimental : comparator allocation", options=[0.5, 0.67, 1.0, 1.5, 2.0], value=1.0)
+        st.header("2. Statistical engine & power")
+        st.caption(f"Configuring statistical assumptions for {endpoint_type}.")
+        
+        c_al, c_pow = st.columns(2)
+        alpha = c_al.number_input("Alpha (\u03b1)", 0.001, 0.20, 0.05, 0.01)
+        target_power = c_pow.slider("Target power (1-\u03b2)", 0.60, 0.99, 0.80, 0.01)
+        allocation_ratio = st.select_slider("Allocation ratio (Exp : Ctrl)", options=[0.5, 0.67, 1.0, 1.5, 2.0], value=1.0)
+        dropout_rate = st.slider("Anticipated dropout / non-evaluable", 0.00, 0.40, 0.10, 0.01)
+
+        # Dynamic Endpoint inputs
+        hazard_ratio = 0.70
+        event_proportion = 0.50
+        p_control = 0.30
+        p_experimental = 0.50
+        non_inferiority_margin = 0.10
+        mean_difference = 0.50
+        standard_deviation = 1.20
+
+        if endpoint_type == "Time-to-Event (Survival)":
+            hazard_ratio = st.slider("Expected hazard ratio (HR)", 0.30, 0.95, 0.70, 0.01)
+            event_proportion = st.slider("Expected event maturity / proportion", 0.10, 0.95, 0.55, 0.05)
+        elif endpoint_type == "Binary (Proportions / Response Rate)":
+            c_p1, c_p2 = st.columns(2)
+            p_control = c_p1.slider("Control response (P_ctrl)", 0.05, 0.90, 0.30, 0.05)
+            p_experimental = c_p2.slider("Exp response (P_exp)", 0.05, 0.95, 0.50, 0.05)
+            if is_non_inf:
+                non_inferiority_margin = st.slider("Non-inferiority margin (\u0394)", 0.01, 0.25, 0.10, 0.01)
+        elif endpoint_type == "Continuous (Means / Change from Baseline)":
+            c_m, c_sd = st.columns(2)
+            mean_difference = c_m.number_input("Expected mean \u0394", value=0.60, step=0.10)
+            standard_deviation = c_sd.number_input("Assumed SD (\u03c3)", value=1.20, step=0.10)
+            if is_non_inf:
+                non_inferiority_margin = st.number_input("Non-inf margin (\u0394)", value=0.20, step=0.05)
+
         st.divider()
-        st.header("Review lenses")
-        st.caption("Add or remove lenses freely. They create review prompts, never a compliance verdict.")
-        core_lenses = st.multiselect("Core protocol & ethics", REVIEW_LENSES["Core protocol"], default=REVIEW_LENSES["Core protocol"], help="Recommended for a first draft of an interventional clinical-study protocol. This is broader than regulation: it includes protocol standards and research-ethics guidance.")
-        multi_region_lenses = st.multiselect("Multi-region", REVIEW_LENSES["Multi-region"], default=[])
-        electronic_lenses = st.multiselect("Electronic systems", REVIEW_LENSES["Electronic systems"], default=[])
+        st.header("3. Regulatory review lenses")
+        st.caption("Customizable audit prompts for trial governance and ICH/FDA alignment.")
+        core_lenses = st.multiselect("Core protocol & ethics", REVIEW_LENSES["Core protocol"], default=REVIEW_LENSES["Core protocol"])
+        multi_region_lenses = st.multiselect("Multi-region (ICH E17)", REVIEW_LENSES["Multi-region"], default=["ICH E17"])
+        electronic_lenses = st.multiselect("Electronic systems (21 CFR Part 11)", REVIEW_LENSES["Electronic systems"], default=[])
         device_lenses = st.multiselect("Medical device", REVIEW_LENSES["Medical device"], default=["ISO 14155"] if study_type == "Medical device" else [])
         frameworks = core_lenses + multi_region_lenses + electronic_lenses + device_lenses
-        with st.expander("AI-assisted design review", expanded=False):
+
+        with st.expander("AI Co-Pilot & Provider Keys", expanded=False):
             provider = st.selectbox("AI provider", list(PROVIDER_CONFIG))
             provider_models = PROVIDER_CONFIG[provider]["models"]
             if isinstance(provider_models, dict):
@@ -95,93 +145,177 @@ def sidebar_inputs() -> dict:
                 model_name = st.selectbox("Model", provider_models)
             st.caption(PROVIDER_CONFIG[provider]["help"])
             st.link_button("Get an API key", PROVIDER_CONFIG[provider]["key_url"], use_container_width=True)
-            api_key = st.text_input(PROVIDER_CONFIG[provider]["key_label"], type="password", help="Used only for this browser session. It is not written to the Excel dossier.")
+            api_key = st.text_input(PROVIDER_CONFIG[provider]["key_label"], type="password", help="Used only for this browser session. It is not saved or exposed.")
+
         run = st.button("Generate planning dossier", type="primary", use_container_width=True)
-    return {"indication": indication, "phase": phase, "study_type": study_type, "primary_endpoint": primary_endpoint, "design_framework": design_framework, "intervention": intervention, "comparator": comparator, "target_sample_size": target_sample_size, "alpha": alpha, "target_power": target_power, "hazard_ratio": hazard_ratio, "event_proportion": event_proportion, "dropout_rate": dropout_rate, "allocation_ratio": allocation_ratio, "frameworks": frameworks, "api_key": api_key, "provider": provider, "model_name": model_name, "run": run}
+
+    return {
+        "indication": indication, "phase": phase, "study_type": study_type, "endpoint_type": endpoint_type,
+        "primary_endpoint": primary_endpoint, "design_framework": design_framework, "is_non_inferiority": is_non_inf,
+        "intervention": intervention, "comparator": comparator, "biomarkers": biomarkers,
+        "target_sample_size": target_sample_size, "alpha": alpha, "target_power": target_power,
+        "hazard_ratio": hazard_ratio, "event_proportion": event_proportion, "p_control": p_control,
+        "p_experimental": p_experimental, "non_inferiority_margin": non_inferiority_margin,
+        "mean_difference": mean_difference, "standard_deviation": standard_deviation,
+        "dropout_rate": dropout_rate, "allocation_ratio": allocation_ratio,
+        "frameworks": frameworks, "api_key": api_key, "provider": provider, "model_name": model_name, "run": run
+    }
 
 
 def show_dashboard(state: dict) -> None:
     inputs, stats, benchmarks, blueprint = state["inputs"], state["stats_data"], state["benchmark_data"], state.get("blueprint")
     ai_status = state.get("ai_status", {"status": "not_configured", "message": "AI-assisted drafting is unavailable."})
-    hero_text = blueprint["rationale"] if blueprint else "Deterministic planning statistics and live public-registry evidence are available. Add an AI provider key to generate an AI design review and downloadable dossier."
-    st.markdown(f"""<div class='hero'><div class='eyebrow'>Clinical design workbench · draft 01</div><h1>{inputs['indication']}</h1><p>{hero_text}</p></div>""", unsafe_allow_html=True)
+    
+    hero_text = blueprint["rationale"] if blueprint else "Deterministic multi-endpoint statistics and public-registry evidence ready. Add an AI provider key to generate a full AI clinical design review and downloadable Excel dossier."
+    st.markdown(f"""<div class='hero'><div class='eyebrow'>Clinical design workbench · {inputs['phase']}</div><h1>{inputs['indication']}</h1><p>{hero_text}</p></div>""", unsafe_allow_html=True)
+    
     if ai_status["status"] == "applied":
-        st.success(ai_status["message"])
+        st.success(f"✦ {ai_status['message']}")
     else:
         st.info(ai_status["message"])
+        
     a, b, c, d = st.columns(4)
-    for col, label, value, note in [(a, "Planning N", f"{stats['recommended_sample_size']}", "Approximate randomised sample size"), (b, "Required events", f"{stats['required_events']}", "Under stated assumptions"), (c, "Registry records", f"{benchmarks['summary'].get('retrieved', 0)}", "Matching ClinicalTrials.gov studies"), (d, "Posted results", f"{benchmarks['summary'].get('with_posted_results', 0)}", "Registry records with results")]:
+    req_events = stats.get("required_events", "N/A")
+    primary_metric_val = stats.get("primary_metric", "—")
+    for col, label, value, note in [
+        (a, "Planning Sample Size", f"{stats['recommended_sample_size']}", f"Target: {inputs['target_sample_size']}"),
+        (b, "Required Events / Info", f"{req_events}", primary_metric_val[:30] if len(primary_metric_val) > 30 else primary_metric_val),
+        (c, "Registry Benchmarks", f"{benchmarks['summary'].get('retrieved', 0)}", "Matching Ct.gov records"),
+        (d, "Posted Results Flag", f"{benchmarks['summary'].get('with_posted_results', 0)}", "Records with posted data")
+    ]:
         col.markdown(f"<div class='metric-card'><div class='label'>{label}</div><div class='metric-value'>{value}</div><div class='metric-note'>{note}</div></div>", unsafe_allow_html=True)
+        
     st.markdown("<br>", unsafe_allow_html=True)
-    tab_names = ["Feasibility", "Registry evidence"]
+    
+    tab_names = ["Feasibility & Power", "Registry Benchmarks"]
     if blueprint:
-        tab_names = ["AI design review", *tab_names, "Governance", "Export"]
+        tab_names = ["AI Design Narrative", "ICH E9(R1) Estimands", "Eligibility & Biomarkers", "Schedule of Activities", "Safety & DSMB Governance", *tab_names, "Regulatory Review", "Export Dossier"]
     tabs = dict(zip(tab_names, st.tabs(tab_names)))
+
     if blueprint:
-        with tabs["AI design review"]:
-            st.subheader("AI-generated design narrative")
+        with tabs["AI Design Narrative"]:
+            st.subheader("Scientific Protocol Rationale & Unmet Need")
             st.write(blueprint["rationale"])
-            left, right = st.columns([1.15, .85])
-            with left:
-                st.subheader("Protocol architecture")
-                st.dataframe(pd.DataFrame(blueprint["sections"], columns=["Component", "Planning scope"]), hide_index=True, use_container_width=True)
-            with right:
-                st.subheader("Objectives")
+            
+            c_arch, c_obj = st.columns([1.1, 0.9])
+            with c_arch:
+                st.subheader("ICH M11 Protocol Architecture")
+                st.dataframe(pd.DataFrame(blueprint["sections"], columns=["Component", "Planning Scope"]), hide_index=True, use_container_width=True)
+            with c_obj:
+                st.subheader("Trial Objectives")
                 st.dataframe(pd.DataFrame(blueprint["objectives"]), hide_index=True, use_container_width=True)
-                st.subheader("Draft arms")
+                st.subheader("Study Arms & Regimens")
                 st.dataframe(pd.DataFrame(blueprint["arms"]), hide_index=True, use_container_width=True)
-            st.subheader("AI synthesis of comparable registry records")
-            synthesis = blueprint["registry_evidence_synthesis"]
-            st.write(synthesis["summary"])
-            st.dataframe(pd.DataFrame({"Patterns to review": synthesis["patterns_to_review"]}), hide_index=True, use_container_width=True)
-            st.caption(synthesis["caveat"])
-            st.subheader("Design considerations for expert review")
-            st.dataframe(pd.DataFrame(blueprint["design_considerations"]), hide_index=True, use_container_width=True)
-            st.subheader("Schedule of activities · AI planning skeleton")
+
+            st.subheader("Competitive Registry Synthesis")
+            synthesis = blueprint.get("registry_evidence_synthesis", {})
+            st.write(synthesis.get("summary", ""))
+            st.dataframe(pd.DataFrame({"Key Landscape Patterns to Review": synthesis.get("patterns_to_review", [])}), hide_index=True, use_container_width=True)
+            st.caption(synthesis.get("caveat", ""))
+
+            st.subheader("Critical Clinical Design Considerations")
+            st.dataframe(pd.DataFrame(blueprint.get("design_considerations", [])), hide_index=True, use_container_width=True)
+
+        with tabs["ICH E9(R1) Estimands"]:
+            st.subheader("ICH E9(R1) Estimand Specification")
+            st.caption("Aligns clinical study objectives with primary estimators and intercurrent event management strategies.")
+            estimand = blueprint.get("estimand", {})
+            
+            c_est1, c_est2 = st.columns(2)
+            c_est1.info(f"**Target Population:**\n\n{estimand.get('target_population', '—')}")
+            c_est2.info(f"**Variable & Summary Measure:**\n\n**Variable:** {estimand.get('variable_endpoint', inputs['primary_endpoint'])}\n\n**Measure:** {estimand.get('summary_measure', stats.get('primary_metric', '—'))}")
+            
+            st.subheader("Intercurrent Events & Strategy Mapping")
+            ice_df = pd.DataFrame(estimand.get("intercurrent_events", []))
+            if not ice_df.empty:
+                st.dataframe(ice_df.rename(columns={"event": "Intercurrent Event", "strategy": "Regulatory Handling Strategy"}), hide_index=True, use_container_width=True)
+
+        with tabs["Eligibility & Biomarkers"]:
+            st.subheader("Target Population & Precision Eligibility Criteria")
+            elig = blueprint.get("eligibility", {})
+            
+            if elig.get("biomarker_profile"):
+                st.markdown(f"<div class='source-note'><b>Target Biomarker Profile:</b> {elig['biomarker_profile']}</div><br>", unsafe_allow_html=True)
+                
+            c_inc, c_exc = st.columns(2)
+            with c_inc:
+                st.subheader("Key Inclusion Criteria")
+                for item in elig.get("key_inclusion_criteria", []):
+                    st.markdown(f"- {item}")
+            with c_exc:
+                st.subheader("Key Exclusion Criteria")
+                for item in elig.get("key_exclusion_criteria", []):
+                    st.markdown(f"- {item}")
+
+        with tabs["Schedule of Activities"]:
+            st.subheader("Schedule of Activities (SoA) · Assessment Skeleton")
+            st.caption("SPIRIT 2025 and ICH M11 harmonized visit window and procedural schedule.")
             st.dataframe(pd.DataFrame(blueprint["schedule_of_activities"]), hide_index=True, use_container_width=True)
-    with tabs["Feasibility"]:
-        st.subheader("Transparent planning calculation")
+
+        with tabs["Safety & DSMB Governance"]:
+            st.subheader("Adaptive Safety Management & Stopping Boundaries")
+            safety = blueprint.get("safety_governance", {})
+            
+            st.markdown(f"**Early Stopping & Interim Boundaries:**\n{safety.get('stopping_rules', '—')}")
+            st.markdown(f"**Dose-Limiting Toxicity (DLT) Criteria:**\n{safety.get('dlt_definition', '—')}")
+            st.markdown(f"**IDMC / DSMB Charter Mandate:**\n{safety.get('dsmb_charter', '—')}")
+
+    with tabs["Feasibility & Power"]:
+        st.subheader(f"Statistical Feasibility: {stats.get('endpoint_type', 'Time-to-Event')}")
+        st.caption(f"Method: {stats.get('method', 'Sample size calculation')} | {stats.get('primary_metric', '')}")
+        
         curve = stats["power_curve"]
         fig = px.line(curve, x="sample_size", y="calculated_power", markers=True, color_discrete_sequence=["#1f4438"])
-        fig.add_hline(y=stats["assumptions"]["target_power"], line_dash="dot", line_color="#b68a42", annotation_text="target power")
-        fig.update_layout(template="simple_white", height=380, margin=dict(l=0, r=0, t=20, b=0), xaxis_title="Randomised sample size", yaxis_title="Calculated power", yaxis_tickformat=".0%")
+        fig.add_hline(y=stats["assumptions"]["target_power"], line_dash="dot", line_color="#b68a42", annotation_text="Target Power")
+        fig.update_layout(template="simple_white", height=380, margin=dict(l=0, r=0, t=20, b=0), xaxis_title="Randomised Sample Size", yaxis_title="Calculated Power", yaxis_tickformat=".0%")
         st.plotly_chart(fig, use_container_width=True)
         st.markdown("<div class='source-note'>" + "<br>".join(stats["limitations"]) + "</div>", unsafe_allow_html=True)
-    with tabs["Registry evidence"]:
-        st.subheader("Comparable registered studies")
+
+    with tabs["Registry Benchmarks"]:
+        st.subheader("Comparable Registered Studies (ClinicalTrials.gov API v2)")
         st.markdown(f"<div class='source-note'>{benchmarks['caveat']}</div>", unsafe_allow_html=True)
-        trials = pd.DataFrame(benchmarks["trials"])
+        trials = pd.DataFrame(benchmarks.get("trials", []))
         if not trials.empty:
             shown = trials[["nct_id", "title", "status", "enrollment", "has_results", "countries", "url"]].copy()
             shown["countries"] = shown["countries"].apply(lambda x: ", ".join(x))
-            st.dataframe(shown, hide_index=True, use_container_width=True, column_config={"url": st.column_config.LinkColumn("Registry record")})
-            countries = pd.DataFrame(benchmarks["summary"].get("top_registry_countries", []), columns=["Country", "Matching registry records"])
+            st.dataframe(shown, hide_index=True, use_container_width=True, column_config={"url": st.column_config.LinkColumn("Registry Record")})
+            
+            countries = pd.DataFrame(benchmarks["summary"].get("top_registry_countries", []), columns=["Country", "Matching Registry Records"])
             if not countries.empty:
-                st.subheader("Registry footprint by country")
+                st.subheader("Registry Footprint by Country")
                 st.bar_chart(countries.set_index("Country"))
         else:
-            st.info("No matching registry records were retrieved. Try a broader condition name or run again later.")
+            st.info("No matching registry records were retrieved. Check condition spelling or retry.")
+
     if blueprint:
-        with tabs["Governance"]:
-            st.subheader("AI review questions and governance gates")
-            st.dataframe(pd.DataFrame(blueprint["ai_review_questions"]), hide_index=True, use_container_width=True)
-            st.subheader("Review gates, not a compliance result")
+        with tabs["Regulatory Review"]:
+            st.subheader("AI Methodological Review Questions")
+            st.dataframe(pd.DataFrame(blueprint.get("ai_review_questions", [])), hide_index=True, use_container_width=True)
+            st.subheader("Regulatory Applicability Checklist")
             st.dataframe(pd.DataFrame(state["compliance"]), hide_index=True, use_container_width=True)
-            st.subheader("Reference set")
+            st.subheader("Reference & Standards Catalog")
             st.dataframe(pd.DataFrame(state["sources"]), hide_index=True, use_container_width=True, column_config={"url": st.column_config.LinkColumn("Source")})
-        with tabs["Export"]:
-            st.subheader("Your multi-sheet AI planning dossier")
-            st.write("The workbook is prepared when the AI design review finishes. It includes AI-generated planning content, transparent statistics, registry evidence, governance prompts, and source provenance.")
-            st.download_button("Build & download Excel dossier (.xlsx)", data=st.session_state["dossier_bytes"], file_name=st.session_state["dossier_name"], mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary", use_container_width=True)
+
+        with tabs["Export Dossier"]:
+            st.subheader("Industry-Standard Multi-Sheet Excel Planning Dossier")
+            st.write("Contains all 10 structured sections including ICH E9(R1) estimands, eligibility criteria, schedule of activities, power curves, and registry evidence.")
+            st.download_button(
+                "📥 Download Complete Clinical Planning Dossier (.xlsx)",
+                data=st.session_state["dossier_bytes"],
+                file_name=st.session_state["dossier_name"],
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                type="primary",
+                use_container_width=True
+            )
 
 
 inputs = sidebar_inputs()
 if inputs.pop("run"):
-    with st.spinner("Tracing assumptions, registry evidence and AI design review..."):
+    with st.spinner("Executing statistical calculations, ClinicalTrials.gov query and AI clinical review..."):
         st.session_state["trial_state"] = build_trialcraft_graph().invoke({"inputs": inputs})
     state = st.session_state["trial_state"]
     if state.get("blueprint"):
-        with st.spinner("Preparing your Excel dossier..."):
+        with st.spinner("Compiling professional Excel dossier..."):
             path = generate_excel_dossier(state)
             st.session_state["dossier_bytes"] = path.read_bytes()
             st.session_state["dossier_name"] = path.name
@@ -189,6 +323,6 @@ if inputs.pop("run"):
 if "trial_state" in st.session_state:
     show_dashboard(st.session_state["trial_state"])
 else:
-    st.markdown("<div class='hero'><div class='eyebrow'>Research / education demo</div><h1>Make the hidden choices visible.</h1><p>Turn an early study idea into a traceable planning dossier—without pretending the draft is a protocol approval.</p></div>", unsafe_allow_html=True)
+    st.markdown("<div class='hero'><div class='eyebrow'>AI-First Clinical Design Workbench</div><h1>Design Clinical Protocols with Regulatory Rigor.</h1><p>Generate traceable, multi-pillar clinical study dossiers aligned with ICH M11, ICH E9(R1) Estimands, and SPIRIT 2025.</p></div>", unsafe_allow_html=True)
     st.markdown(f"<div class='source-note'>{DISCLAIMER}</div>", unsafe_allow_html=True)
-    st.info("Start from the design brief in the left panel. Without an AI API key, TrialCraft shows deterministic planning statistics and public registry benchmarks. Add a supported provider key to create an AI design review and Excel dossier.")
+    st.info("👈 Configure your study parameters in the left panel. Without an API key, TrialCraft provides transparent multi-endpoint statistical calculations and live ClinicalTrials.gov evidence. Add an AI API key to generate a full AI clinical design review and downloadable Excel dossier.")
