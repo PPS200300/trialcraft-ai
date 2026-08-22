@@ -6,7 +6,7 @@ CLINICALTRIALS_API_URL = "https://clinicaltrials.gov/api/v2/studies"
 
 PROVIDER_CONFIG = {
     "Google Gemini": {
-        "models": ["gemini-2.5-flash", "gemini-2.5-pro"],
+        "models": ["gemini-3.6-flash", "gemini-3.5-flash-lite"],
         "key_url": "https://aistudio.google.com/app/apikey",
         "help": "Create a Gemini API key in Google AI Studio. The key is used only for this browser session.",
     },
