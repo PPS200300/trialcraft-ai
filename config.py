@@ -96,7 +96,9 @@ REVIEW_LENSES = {
 }
 
 DISCLAIMER = (
-    "Research/demo decision-support only. This dossier is a draft planning artifact, not a clinical protocol, "
-    "statistical analysis plan, regulatory submission, feasibility commitment, or regulatory compliance determination. "
-    "It requires review by qualified clinical, biostatistical, medical, safety, operational, and regulatory professionals."
+    "This dossier is a scientifically-grounded protocol planning scaffold built on deterministic statistical calculations, "
+    "live ClinicalTrials.gov registry evidence, and structured regulatory framework guidance. It provides a comprehensive, "
+    "evidence-based foundation for early protocol development and cross-functional team alignment. All content must undergo "
+    "expert clinical, biostatistical, regulatory, and ethics review before protocol finalization or submission to ensure compliance "
+    "with jurisdiction-specific requirements, institutional standards, and applicable regulatory pathways."
 )

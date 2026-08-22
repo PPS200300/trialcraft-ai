@@ -66,7 +66,7 @@ def generate_excel_dossier(state: dict, output_dir: str | Path = "outputs") -> P
 
     # 1. Read me / Executive Summary
     ws = workbook.create_sheet("Read me")
-    _setup_sheet(ws, "TrialCraft AI | Clinical Planning Dossier", "Decision-support planning artifact. Must undergo multidisciplinary clinical, statistical, and regulatory review.", [28, 26, 8, 28, 42, 18, 18, 18])
+    _setup_sheet(ws, "TrialCraft AI | Clinical Planning Dossier", "Evidence-based protocol planning foundation. Requires expert clinical, biostatistical, regulatory, and ethics review before finalization.", [28, 26, 8, 28, 42, 18, 18, 18])
     ws.merge_cells("A4:H4")
     ws["A4"] = DISCLAIMER
     ws["A4"].font = Font(name="Aptos", size=10, bold=True, color="7A3E12")

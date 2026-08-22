@@ -252,11 +252,17 @@ TrialCraft AI/
 
 ## Disclaimer
 
-TrialCraft AI is a **planning and feasibility tool**, not a regulatory submission system or final protocol. It accelerates structured thinking in early design phases.
+TrialCraft AI is a **structured protocol planning foundation** built on transparent statistical methodology, live public registry evidence, and integrated regulatory frameworks. It provides a comprehensive, evidence-based scaffold for early protocol development and cross-functional team alignment.
 
-**Required for all projects:** Clinical, biostatistical, legal, regulatory, and ethical expert review before protocol finalization or regulatory submission.
+**Before finalization or regulatory submission:** All content must undergo expert clinical, biostatistical, regulatory, and ethics review to ensure compliance with jurisdiction-specific requirements, institutional governance, and applicable regulatory pathways.
 
-Statistical calculations do not replace study-specific SAP or biostatistician sample-size justifications. Registry benchmarks reflect registration location, not disease prevalence or recruitment feasibility.
+This tool does not replace:
+- Study-specific statistical analysis plans (SAP) prepared by a qualified biostatistician
+- Expert regulatory guidance on design and analysis for your jurisdiction
+- Clinical, ethical, and operational review by qualified professionals
+- Formal regulatory submissions to competent authorities
+
+Registry benchmarks reflect registration patterns, not disease prevalence or recruitment feasibility for your trial.
 
 ---
 
