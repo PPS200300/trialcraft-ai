@@ -51,9 +51,9 @@ Open the local Streamlit URL (typically `http://localhost:8501`). The design wor
 
 ### Option 2: Hosted (Streamlit Cloud)
 
-A live demo is available at: (add your Streamlit Cloud URL when deployed)
+**Live demo available at:** https://trialcraftai.streamlit.app/
 
-Session-only API key handling applies. See *Security & Compliance* below.
+Open the link directly in your browser. Session-only API key handling applies. See *Security & Compliance* below.
 
 ---
 
@@ -89,17 +89,19 @@ Interactive Dashboard + Download
 
 ---
 
-## Dossier Contents (9 Sheets)
+## Dossier Contents (11 Sheets)
 
-1. **Read me** — Overview, planning signal summary, owner/action items.
-2. **Inputs & Assumptions** — Complete parameter audit trail.
-3. **Protocol Map** — Structured scope aligned to ICH M11 & SPIRIT 2025.
-4. **Schedule of Activities** — Realistic visit windows and assessments.
-5. **AI Design Review** — Narrative, registry synthesis, trade-offs, review questions.
-6. **Statistical Planning** — Method, assumptions, power curves, limitations.
-7. **Registry Benchmarks** — Comparable ClinicalTrials.gov studies.
-8. **Governance Review** — SPIRIT 2025, ICH, FDA, ethics checklist.
-9. **Sources & Provenance** — Framework URLs, scope, query metadata.
+1. **Read me** — Executive summary, planning signal, protocol pillars, and owner action items.
+2. **Inputs & Assumptions** — Complete parameter audit trail for all user-supplied inputs.
+3. **ICH E9(R1) Estimands** — Formal 5-attribute estimand framework and intercurrent event strategies.
+4. **Protocol Map** — Structured scope aligned to ICH M11 & SPIRIT 2025 objectives, arms, and components.
+5. **Eligibility & Biomarkers** — Structured inclusion/exclusion criteria, ECOG/organ function, and companion diagnostic profiles.
+6. **Schedule of Activities** — Realistic visit windows, assessments, lab intervals, imaging schedule, and follow-up windows.
+7. **Safety & DSMB Governance** — Stopping rules, DLT definitions, IDMC/DSMB charter, and safety monitoring protocols.
+8. **AI Design Review** — Protocol narrative, registry evidence synthesis, design trade-offs, and governance questions.
+9. **Statistical Planning** — Method, assumptions, required events, power curves, and methodological limitations.
+10. **Registry Benchmarks** — Live ClinicalTrials.gov comparable studies, enrollment, countries, and posted results.
+11. **Governance & Sources** — Compliance checklist (SPIRIT/ICH/FDA), framework URLs, provenance, and query timestamps.
 
 ---
 
