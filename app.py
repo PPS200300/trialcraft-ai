@@ -33,7 +33,10 @@ h1,h2,h3 { font-family:'Fraunces',serif !important; color:var(--ink) !important;
 .source-note { background:#f3f1e8; border-left:3px solid var(--gold); padding:.8rem 1rem; font-size:.88rem; color:#445148; }
 button[kind="primary"] { background:var(--forest) !important; color:#fffdf4 !important; border-radius:3px !important; border:1px solid var(--forest) !important; font-weight:600 !important; }
 [data-testid="stSidebar"] button[kind="primary"] *, button[kind="primary"] * { color:#fffdf4 !important; -webkit-text-fill-color:#fffdf4 !important; }
-div[data-testid="stDownloadButton"] button { background:#fff !important; border-radius:3px !important; border:1px solid var(--forest) !important; color:var(--forest) !important; }
+div[data-testid="stDownloadButton"] { margin-top: 1rem; }
+div[data-testid="stDownloadButton"] button { background:var(--forest) !important; color:#fffdf4 !important; border-radius:10px !important; border:1px solid var(--forest) !important; font-weight:700 !important; font-size:1rem !important; padding:0.9rem 1.2rem !important; width:100% !important; display:inline-flex !important; align-items:center !important; justify-content:center !important; box-shadow:none !important; }
+div[data-testid="stDownloadButton"] button:hover { background:#173e34 !important; border-color:#173e34 !important; }
+div[data-testid="stDownloadButton"] button * { color:#fffdf4 !important; -webkit-text-fill-color:#fffdf4 !important; }
 div[data-testid="stTextInputRootElement"], div[data-testid="stNumberInput"] [data-testid="stNumberInputRootElement"], div[data-testid="stSelectbox"] [data-rac][role="group"], div[data-testid="stTextInput"] input, div[data-testid="stNumberInput"] input, div[data-testid="stSelectbox"] input[role="combobox"], .stTextInput input, .stNumberInput input { background:#fffdf4 !important; color:var(--ink) !important; border:1px solid var(--line) !important; border-radius:3px !important; }
 div[data-baseweb="select"] span, div[data-baseweb="select"] input, .stTextInput input::placeholder { color:var(--ink) !important; -webkit-text-fill-color:var(--ink) !important; }
 .stNumberInput button { background:#fffdf4 !important; color:var(--forest) !important; border-color:var(--line) !important; }
