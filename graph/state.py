@@ -11,3 +11,4 @@ class TrialDesignState(TypedDict, total=False):
     compliance: list[dict[str, str]]
     sources: list[dict[str, str]]
     warnings: list[str]
+    ai_status: dict[str, str]

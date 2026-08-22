@@ -1,6 +1,6 @@
 # TrialCraft AI
 
-TrialCraft AI is a research/demo clinical-trial planning workbench. It turns a short study brief into a traceable planning dossier: transparent sample-size assumptions, comparable registry records, a protocol-content map, a draft schedule of activities, governance prompts, and a multi-sheet Excel export.
+TrialCraft AI is a research/demo clinical-trial planning workbench. It combines transparent sample-size assumptions and public registry evidence with an optional, visibly labelled AI design review and multi-sheet Excel export.
 
 > **Important:** This is educational decision support, not a clinical protocol, statistical analysis plan, feasibility commitment, regulatory submission, or compliance determination. Qualified clinical, biostatistical, operational, ethics, safety, data-management, and regulatory review is required.
 
@@ -8,9 +8,10 @@ TrialCraft AI is a research/demo clinical-trial planning workbench. It turns a s
 
 - Uses the public ClinicalTrials.gov API v2 for comparable study records and registry-country footprints.
 - Calculates an explicit two-arm time-to-event planning estimate using an approximate Freedman/Schoenfeld log-rank method.
-- Keeps public registry evidence, deterministic calculations, and optional LLM drafting separate and visible.
-- Offers optional Gemini-assisted refinement. The app works without a key using a conservative deterministic planning draft.
-- Exports an Excel dossier with provenance and review prompts.
+- Keeps public registry evidence, deterministic calculations, and AI-generated narrative separate and visible.
+- Without an API key, shows only deterministic statistics and ClinicalTrials.gov evidence—never a draft presented as AI-generated.
+- With a supported provider key, creates an AI design narrative, source-bounded registry synthesis, design considerations, review questions, governance prompts, and Excel dossier.
+- Supports Google AI, OpenAI, and Anthropic provider keys in the current demo. Keys are session-only and are not put in the workbook.
 
 ## Run locally
 
@@ -21,27 +22,29 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
-Then open the local URL Streamlit shows. Add a Gemini API key in the optional drafting section only if you want AI-assisted wording. The key is not saved to the workbook or project files.
+Then open the local URL Streamlit shows. Choose an AI provider and add its API key only if you want the AI design review and Excel dossier. The key is not saved to the workbook or project files.
 
 ## Architecture
 
 ```text
 Inputs → validation → deterministic statistics → ClinicalTrials.gov query
-       → structured draft (optional Gemini refinement) → governance review → Excel dossier
+       → AI design review (only when a provider key is supplied)
+       → governance prompts → Excel dossier
 ```
 
-The LangGraph workflow is intentionally linear and inspectable. This project does not use an autonomous agent to make scientific, regulatory, country, or site-selection decisions.
+The LangGraph workflow is intentionally linear and inspectable. It does not use an autonomous agent to make scientific, regulatory, country, or site-selection decisions.
 
 ## Dossier contents
 
 1. Read me / decision context
 2. Inputs and planning assumptions
-3. Protocol map
-4. Draft schedule of activities
-5. Statistical planning and power curve values
-6. ClinicalTrials.gov registry benchmarks
-7. Governance and regulatory review prompts
-8. Sources and provenance
+3. AI design review: registry synthesis, design considerations and review questions
+4. Protocol map
+5. Draft schedule of activities
+6. Statistical planning and power curve values
+7. ClinicalTrials.gov registry benchmarks
+8. Governance and regulatory review prompts
+9. Sources and provenance
 
 The protocol map is informed by ICH M11 and SPIRIT 2025 planning concepts. The review lens includes ICH E6(R3); FDA 21 CFR Part 11 is only presented when electronic-record/signature applicability must be assessed. ISO 14155 is an applicability prompt for device investigations; its licensed full text is not embedded.
 

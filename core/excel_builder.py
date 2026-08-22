@@ -69,7 +69,7 @@ def generate_excel_dossier(state: dict, output_dir: str | Path = "outputs") -> P
     ws["A4"].fill = PatternFill("solid", fgColor=PALETTE["alert"])
     ws["A4"].alignment = Alignment(wrap_text=True, vertical="center")
     ws.row_dimensions[4].height = 48
-    _table(ws, 6, 1, ["Planning signal", "Value"], [["Indication", data["indication"]], ["Phase", data["phase"]], ["Study type", data["study_type"]], ["Primary endpoint", data["primary_endpoint"]], ["Statistical planning N", stats["recommended_sample_size"]], ["Registry matches retrieved", benchmarks["summary"].get("retrieved", 0)], ["Records with posted results", benchmarks["summary"].get("with_posted_results", 0)]])
+    _table(ws, 6, 1, ["Planning signal", "Value"], [["Indication", data["indication"]], ["Phase", data["phase"]], ["Study type", data["study_type"]], ["Primary endpoint", data["primary_endpoint"]], ["AI provider / model", f"{data.get('provider', '—')} / {data.get('model_name', '—')}"], ["Statistical planning N", stats["recommended_sample_size"]], ["Registry matches retrieved", benchmarks["summary"].get("retrieved", 0)], ["Records with posted results", benchmarks["summary"].get("with_posted_results", 0)]])
     _table(ws, 16, 1, ["How to use this dossier", "Owner / next action"], [["Lock the clinical question", "Medical lead: confirm population, intervention, comparator and endpoint."], ["Challenge feasibility", "Biostatistician: validate all sample-size and operating-characteristic assumptions."], ["Set country/site strategy", "Feasibility lead: use epidemiology, site intelligence, access and local requirements—not registry footprint alone."], ["Complete governance", "Clinical operations/regulatory: complete protocol, ethics, safety and data-management review."], ["Retain provenance", "Keep source dates and registry records with every material decision."]])
 
     ws = workbook.create_sheet("Inputs & assumptions")
@@ -91,6 +91,16 @@ def generate_excel_dossier(state: dict, output_dir: str | Path = "outputs") -> P
     ws = workbook.create_sheet("Schedule of activities")
     _setup_sheet(ws, "Schedule of activities | draft", "A planning skeleton; assessment names, visit windows and procedures require study-team finalisation.", [46, 18, 18, 24, 24, 18, 18, 18])
     _table(ws, 4, 1, ["Activity", "Screening", "Baseline", "Treatment", "Follow-up"], [[item["activity"], item["screening"], item["baseline"], item["treatment"], item["follow_up"]] for item in blueprint["schedule_of_activities"]])
+
+    ws = workbook.create_sheet("AI design review")
+    _setup_sheet(ws, "AI design review | expert review required", "AI-generated, source-bounded planning prompts. Do not use this sheet as a clinical, statistical, ethical, or regulatory decision.", [30, 48, 52, 52, 18, 18, 18, 18])
+    synthesis = blueprint.get("registry_evidence_synthesis", {})
+    _table(ws, 4, 1, ["Registry synthesis"], [[synthesis.get("summary", "No AI registry synthesis available.")]])
+    _table(ws, 8, 1, ["Registry patterns to review"], [[item] for item in synthesis.get("patterns_to_review", [])])
+    _table(ws, 8, 3, ["Registry caveat"], [[synthesis.get("caveat", "Review the registry evidence directly.")]])
+    _table(ws, 15, 1, ["Design consideration", "Why it matters", "Question for the study team"], [[item.get("consideration", ""), item.get("why_it_matters", ""), item.get("question_for_team", "")] for item in blueprint.get("design_considerations", [])])
+    review_start = 17 + len(blueprint.get("design_considerations", []))
+    _table(ws, review_start, 1, ["Review lens", "AI question"], [[item.get("review_lens", ""), item.get("question", "")] for item in blueprint.get("ai_review_questions", [])])
 
     ws = workbook.create_sheet("Statistical planning")
     _setup_sheet(ws, "Statistical planning | transparent assumptions", stats["method"], [42, 20, 22, 58, 18, 18, 18, 18])

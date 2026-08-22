@@ -39,8 +39,15 @@ def _benchmarks(state: TrialDesignState) -> dict[str, Any]:
 def _draft(state: TrialDesignState) -> dict[str, Any]:
     d = state["inputs"]
     blueprint = deterministic_blueprint(d, state["stats_data"])
-    refined, warning = ai_refine_blueprint(blueprint=blueprint, inputs=d, api_key=d.get("api_key", ""), model_name=d.get("model_name", "gemini-2.5-flash"))
-    return {"blueprint": refined, "warnings": [warning] if warning else []}
+    refined, ai_status = ai_refine_blueprint(
+        blueprint=blueprint,
+        inputs=d,
+        benchmarks=state["benchmark_data"],
+        api_key=d.get("api_key", ""),
+        provider=d.get("provider", "Google AI"),
+        model_name=d.get("model_name", "gemini-3.6-flash"),
+    )
+    return {"blueprint": refined, "ai_status": ai_status}
 
 
 def _governance(state: TrialDesignState) -> dict[str, Any]:

@@ -4,7 +4,7 @@ import json
 from typing import Any
 
 from config import REGULATORY_SOURCES
-from core.llm_factory import initialize_gemini
+from core.llm_factory import initialize_model
 
 
 DOSSIER_SECTIONS = [
@@ -77,23 +77,91 @@ def deterministic_blueprint(inputs: dict[str, Any], stats: dict[str, Any]) -> di
     }
 
 
-def ai_refine_blueprint(inputs: dict[str, Any], blueprint: dict[str, Any], api_key: str, model_name: str) -> tuple[dict[str, Any], str | None]:
-    if not api_key:
-        return blueprint, None
-    prompt = f"""You are assisting with an early clinical-trial planning draft. Return ONLY valid JSON.
-The output must be a conservative refinement of the supplied structured draft. Do not invent efficacy, safety, regulatory approval, enrolment feasibility, site performance, disease prevalence, or country recommendations. Do not give clinical care advice. Preserve all explicit placeholders and draft/review framing.
+def _registry_context(benchmarks: dict[str, Any]) -> dict[str, Any]:
+    """Keep the model grounded in the fields actually retrieved from the public registry."""
+    trials = benchmarks.get("trials", [])[:12]
+    return {
+        "summary": benchmarks.get("summary", {}),
+        "caveat": benchmarks.get("caveat", ""),
+        "comparable_records": [
+            {
+                "nct_id": item["nct_id"],
+                "title": item["title"],
+                "status": item["status"],
+                "enrollment": item["enrollment"],
+                "primary_outcomes": item["primary_outcomes"],
+                "countries": item["countries"],
+                "has_results": item["has_results"],
+            }
+            for item in trials
+        ],
+    }
+
+
+def ai_refine_blueprint(
+    inputs: dict[str, Any],
+    blueprint: dict[str, Any],
+    benchmarks: dict[str, Any],
+    api_key: str,
+    provider: str,
+    model_name: str,
+) -> tuple[dict[str, Any] | None, dict[str, str]]:
+    """Create a visibly distinct, source-bounded AI design review.
+
+    There is intentionally no deterministic protocol fallback: an absent or failed
+    AI call must remain visible rather than masquerading as AI-generated content.
+    """
+    if not api_key or not api_key.strip():
+        return None, {
+            "status": "not_configured",
+            "message": "AI-assisted drafting is unavailable because no API key was supplied. Deterministic statistics and public-registry evidence are shown below.",
+        }
+    prompt = f"""You are TrialCraft AI, an early clinical-trial design copilot for research and education. Return ONLY valid JSON; no markdown and no text outside the JSON object.
+
+Use the study inputs and public registry evidence below to create a helpful, visibly AI-generated planning review. This is not a protocol, statistical analysis plan, regulatory conclusion, country/site allocation recommendation, clinical care advice, or feasibility commitment.
+
+Hard safety and evidence rules:
+- Do not invent efficacy, safety, results, recruitment performance, disease prevalence, regulatory approval, site capability, or country recommendations.
+- Treat registry locations as registry footprint only. State this limitation in registry_evidence_synthesis.caveat.
+- Keep all claims conditional and label unknown details as questions for the study team.
+- Do not change supplied values in design. Keep the supplied deterministic structure and revise only draft language.
+- Give 4 to 6 concise design_considerations and 4 to 6 ai_review_questions.
 
 Study inputs:\n{json.dumps(inputs)}\n
-Structured draft:\n{json.dumps(blueprint)}\n
-Return the same top-level keys, with concise, useful draft language only."""
+Deterministic planning structure:\n{json.dumps(blueprint)}\n
+Public registry evidence:\n{json.dumps(_registry_context(benchmarks))}\n
+Return this exact top-level JSON shape:
+{{
+  "title": "...",
+  "rationale": "...",
+  "objectives": [{{"type": "Primary|Secondary|Exploratory", "objective": "..."}}],
+  "design": {json.dumps(blueprint["design"])},
+  "arms": [{{"arm": "...", "description": "...", "allocation": "..."}}],
+  "eligibility_prompts": ["..."],
+  "schedule_of_activities": [{{"activity": "...", "screening": "...", "baseline": "...", "treatment": "...", "follow_up": "..."}}],
+  "sections": {json.dumps(DOSSIER_SECTIONS)},
+  "registry_evidence_synthesis": {{"summary": "...", "patterns_to_review": ["..."], "caveat": "..."}},
+  "design_considerations": [{{"consideration": "...", "why_it_matters": "...", "question_for_team": "..."}}],
+  "ai_review_questions": [{{"review_lens": "...", "question": "..."}}]
+}}"""
     try:
-        response = initialize_gemini(model_name, api_key).invoke(prompt)
-        refined = json.loads(response.content)
-        if not isinstance(refined, dict) or not {"title", "design", "schedule_of_activities"}.issubset(refined):
-            raise ValueError("The model response did not conform to the minimum protocol schema.")
-        return refined, None
-    except Exception as exc:  # The deterministic draft is still a useful demo fallback.
-        return blueprint, f"AI drafting was unavailable; the dossier uses the deterministic planning draft. ({exc})"
+        response = initialize_model(provider, model_name, api_key).invoke(prompt)
+        content = response.content if isinstance(response.content, str) else "".join(
+            block.get("text", "") for block in response.content if isinstance(block, dict)
+        )
+        refined = json.loads(content)
+        required = {"title", "rationale", "objectives", "design", "arms", "eligibility_prompts", "schedule_of_activities", "sections", "registry_evidence_synthesis", "design_considerations", "ai_review_questions"}
+        if not isinstance(refined, dict) or not required.issubset(refined):
+            raise ValueError("The AI response did not match the required planning-review structure.")
+        return refined, {
+            "status": "applied",
+            "message": f"AI design review applied using {provider} / {model_name}. It is a source-bounded planning draft requiring expert review.",
+        }
+    except Exception as exc:
+        return None, {
+            "status": "unavailable",
+            "message": f"AI-assisted drafting is unavailable. Deterministic statistics and public-registry evidence are shown below. ({type(exc).__name__}: {exc})",
+        }
 
 
 def source_catalog(selected: list[str]) -> list[dict[str, str]]:
