@@ -58,16 +58,31 @@ def sidebar_inputs() -> dict:
     with st.sidebar:
         st.markdown("<div class='eyebrow'>TrialCraft AI · Workbench</div>", unsafe_allow_html=True)
         st.header("1. Clinical design brief")
-        indication = st.text_input("Condition / indication", "Non-small cell lung cancer")
+        indication = st.text_input(
+            "Condition / indication",
+            "Non-small cell lung cancer",
+            help="The primary disease, condition, or therapeutic target being investigated."
+        )
         c1, c2 = st.columns(2)
-        phase = c1.selectbox("Phase", ["PHASE1", "PHASE2", "PHASE3", "PHASE4"], index=1, format_func=lambda x: x.replace("PHASE", "Phase "))
-        study_type = c2.selectbox("Study type", ["Drug / biologic", "Medical device", "Cell / Gene therapy", "Behavioural / other"], index=0)
+        phase = c1.selectbox(
+            "Phase",
+            ["PHASE1", "PHASE2", "PHASE3", "PHASE4"],
+            index=1,
+            format_func=lambda x: x.replace("PHASE", "Phase "),
+            help="Clinical development stage: Phase 1 (Safety/Dose), Phase 2 (Efficacy/Proof of Concept), Phase 3 (Confirmatory), Phase 4 (Post-Marketing)."
+        )
+        study_type = c2.selectbox(
+            "Study type",
+            ["Drug / biologic", "Medical device", "Cell / Gene therapy", "Behavioural / other"],
+            index=0,
+            help="Regulated intervention modality governing standard GCP, ISO, or GCTP compliance pathways."
+        )
         
         endpoint_type = st.selectbox(
             "Endpoint data type",
             ["Time-to-Event (Survival)", "Binary (Proportions / Response Rate)", "Continuous (Means / Change from Baseline)"],
             index=0,
-            help="Determines the underlying statistical planning engine and power calculations."
+            help="Statistical nature of the primary measurement: Survival (Log-rank/HR), Binary (ORR/Risk Diff), or Continuous (Mean difference/t-test)."
         )
         
         default_endpoints = {
@@ -75,30 +90,80 @@ def sidebar_inputs() -> dict:
             "Binary (Proportions / Response Rate)": "Objective Response Rate (ORR, RECIST 1.1)",
             "Continuous (Means / Change from Baseline)": "Change from baseline in tumor lesion sum (mm)",
         }
-        primary_endpoint = st.text_input("Primary endpoint", default_endpoints.get(endpoint_type, "Overall Survival"))
+        primary_endpoint = st.text_input(
+            "Primary endpoint",
+            default_endpoints.get(endpoint_type, "Overall Survival"),
+            help="The principal variable used to assess the primary trial objective and power the sample size."
+        )
         
         design_framework = st.selectbox(
             "Design framework",
             ["Randomised, parallel-group, superiority", "Single-arm exploratory", "Randomised, non-inferiority", "Adaptive dose-expansion", "Observational / Registry planning"],
-            index=0
+            index=0,
+            help="Core trial architecture: Superiority tests if experimental is better; Non-inferiority tests if it is not unacceptably worse by margin (\u0394)."
         )
         is_non_inf = "non-inferiority" in design_framework.lower()
 
         c_int, c_comp = st.columns(2)
-        intervention = c_int.text_input("Intervention", "Investigational Monoclonal Antibody")
-        comparator = c_comp.text_input("Comparator", "Standard of Care Chemotherapy")
-        biomarkers = st.text_input("Target biomarkers / subpopulation", "EGFR Exon 19 del / L858R positive; PD-L1 TPS \u2265 1%")
-        target_sample_size = st.number_input("Your planning enrolment target", min_value=10, max_value=10000, value=180, step=10)
+        intervention = c_int.text_input(
+            "Intervention",
+            "Investigational Monoclonal Antibody",
+            help="The investigational medicinal product (IMP), device, or therapeutic regimen."
+        )
+        comparator = c_comp.text_input(
+            "Comparator",
+            "Standard of Care Chemotherapy",
+            help="Active control, standard of care (SoC), or placebo control arm."
+        )
+        biomarkers = st.text_input(
+            "Target biomarkers / subpopulation",
+            "EGFR Exon 19 del / L858R positive; PD-L1 TPS \u2265 1%",
+            help="Specific molecular alterations, genomic mutations, or histological subsets required for eligibility."
+        )
+        target_sample_size = st.number_input(
+            "Your planning enrolment target",
+            min_value=10,
+            max_value=10000,
+            value=180,
+            step=10,
+            help="Sponsor target recruitment goal to compare against the statistical required sample size."
+        )
         
         st.divider()
         st.header("2. Statistical engine & power")
         st.caption(f"Configuring statistical assumptions for {endpoint_type}.")
         
         c_al, c_pow = st.columns(2)
-        alpha = c_al.number_input("Alpha (\u03b1)", 0.001, 0.20, 0.05, 0.01)
-        target_power = c_pow.slider("Target power (1-\u03b2)", 0.60, 0.99, 0.80, 0.01)
-        allocation_ratio = st.select_slider("Allocation ratio (Exp : Ctrl)", options=[0.5, 0.67, 1.0, 1.5, 2.0], value=1.0)
-        dropout_rate = st.slider("Anticipated dropout / non-evaluable", 0.00, 0.40, 0.10, 0.01)
+        alpha = c_al.number_input(
+            "Alpha (\u03b1)",
+            0.001,
+            0.20,
+            0.05,
+            0.01,
+            help="Type I error rate (false positive threshold), typically 0.05 two-sided or 0.025 one-sided."
+        )
+        target_power = c_pow.slider(
+            "Target power (1-\u03b2)",
+            0.60,
+            0.99,
+            0.80,
+            0.01,
+            help="Probability of detecting a true treatment effect (1 - Type II error rate), typically 80% or 90%."
+        )
+        allocation_ratio = st.select_slider(
+            "Allocation ratio (Exp : Ctrl)",
+            options=[0.5, 0.67, 1.0, 1.5, 2.0],
+            value=1.0,
+            help="Randomization ratio: 1.0 (1:1 balanced), 2.0 (2:1 favoring experimental), 0.5 (1:2 favoring control)."
+        )
+        dropout_rate = st.slider(
+            "Anticipated dropout / non-evaluable",
+            0.00,
+            0.40,
+            0.10,
+            0.01,
+            help="Expected proportion of enrolled patients who discontinue or are lost to follow-up before endpoint evaluation."
+        )
 
         # Dynamic Endpoint inputs
         hazard_ratio = 0.70
@@ -110,42 +175,120 @@ def sidebar_inputs() -> dict:
         standard_deviation = 1.20
 
         if endpoint_type == "Time-to-Event (Survival)":
-            hazard_ratio = st.slider("Expected hazard ratio (HR)", 0.30, 0.95, 0.70, 0.01)
-            event_proportion = st.slider("Expected event maturity / proportion", 0.10, 0.95, 0.55, 0.05)
+            hazard_ratio = st.slider(
+                "Expected hazard ratio (HR)",
+                0.30,
+                0.95,
+                0.70,
+                0.01,
+                help="Relative hazard rate between experimental and comparator (< 1.0 indicates reduced risk of event/death)."
+            )
+            event_proportion = st.slider(
+                "Expected event maturity / proportion",
+                0.10,
+                0.95,
+                0.55,
+                0.05,
+                help="Proportion of patients expected to experience the event (e.g. progression or death) by final analysis cut-off."
+            )
         elif endpoint_type == "Binary (Proportions / Response Rate)":
             c_p1, c_p2 = st.columns(2)
-            p_control = c_p1.slider("Control response (P_ctrl)", 0.05, 0.90, 0.30, 0.05)
-            p_experimental = c_p2.slider("Exp response (P_exp)", 0.05, 0.95, 0.50, 0.05)
+            p_control = c_p1.slider(
+                "Control response (P_ctrl)",
+                0.05,
+                0.90,
+                0.30,
+                0.05,
+                help="Historical or expected response rate / cure rate in the control group."
+            )
+            p_experimental = c_p2.slider(
+                "Exp response (P_exp)",
+                0.05,
+                0.95,
+                0.50,
+                0.05,
+                help="Target anticipated response rate in the experimental intervention group."
+            )
             if is_non_inf:
-                non_inferiority_margin = st.slider("Non-inferiority margin (\u0394)", 0.01, 0.25, 0.10, 0.01)
+                non_inferiority_margin = st.slider(
+                    "Non-inferiority margin (\u0394)",
+                    0.01,
+                    0.25,
+                    0.10,
+                    0.01,
+                    help="Maximum acceptable clinical loss in efficacy that still demonstrates non-inferiority."
+                )
         elif endpoint_type == "Continuous (Means / Change from Baseline)":
             c_m, c_sd = st.columns(2)
-            mean_difference = c_m.number_input("Expected mean \u0394", value=0.60, step=0.10)
-            standard_deviation = c_sd.number_input("Assumed SD (\u03c3)", value=1.20, step=0.10)
+            mean_difference = c_m.number_input(
+                "Expected mean \u0394",
+                value=0.60,
+                step=0.10,
+                help="Expected difference in mean change from baseline between the two study arms (\u03bc_exp - \u03bc_ctrl)."
+            )
+            standard_deviation = c_sd.number_input(
+                "Assumed SD (\u03c3)",
+                value=1.20,
+                step=0.10,
+                help="Pooled standard deviation of the continuous variable across the study population."
+            )
             if is_non_inf:
-                non_inferiority_margin = st.number_input("Non-inf margin (\u0394)", value=0.20, step=0.05)
+                non_inferiority_margin = st.number_input(
+                    "Non-inf margin (\u0394)",
+                    value=0.20,
+                    step=0.05,
+                    help="Maximum acceptable difference in mean outcome deemed clinically non-inferior."
+                )
 
         st.divider()
         st.header("3. Regulatory review lenses")
         st.caption("Customizable audit prompts for trial governance and ICH/FDA alignment.")
-        core_lenses = st.multiselect("Core protocol & ethics", REVIEW_LENSES["Core protocol"], default=REVIEW_LENSES["Core protocol"])
-        multi_region_lenses = st.multiselect("Multi-region (ICH E17)", REVIEW_LENSES["Multi-region"], default=["ICH E17"])
-        electronic_lenses = st.multiselect("Electronic systems (21 CFR Part 11)", REVIEW_LENSES["Electronic systems"], default=[])
-        device_lenses = st.multiselect("Medical device", REVIEW_LENSES["Medical device"], default=["ISO 14155"] if study_type == "Medical device" else [])
+        core_lenses = st.multiselect(
+            "Core protocol & ethics",
+            REVIEW_LENSES["Core protocol"],
+            default=REVIEW_LENSES["Core protocol"],
+            help="Global benchmark standards (ICH E6 GCP, ICH M11, ICH E9 Estimands, SPIRIT 2025, Declaration of Helsinki)."
+        )
+        multi_region_lenses = st.multiselect(
+            "Multi-region (ICH E17)",
+            REVIEW_LENSES["Multi-region"],
+            default=["ICH E17"],
+            help="Planning multi-regional trials, regional pooled analysis, and ethnicity/intrinsic factors."
+        )
+        electronic_lenses = st.multiselect(
+            "Electronic systems (21 CFR Part 11)",
+            REVIEW_LENSES["Electronic systems"],
+            default=[],
+            help="Regulations for electronic records, ePRO, computerized systems validation, and audit trails."
+        )
+        device_lenses = st.multiselect(
+            "Medical device",
+            REVIEW_LENSES["Medical device"],
+            default=["ISO 14155"] if study_type == "Medical device" else [],
+            help="ISO 14155 GCP standards for human medical device investigations and ISO 13485 QMS."
+        )
         frameworks = core_lenses + multi_region_lenses + electronic_lenses + device_lenses
 
         with st.expander("AI Co-Pilot & Provider Keys", expanded=False):
-            provider = st.selectbox("AI provider", list(PROVIDER_CONFIG))
+            provider = st.selectbox(
+                "AI provider",
+                list(PROVIDER_CONFIG),
+                help="Select your preferred LLM provider for the clinical design synthesis."
+            )
             provider_models = PROVIDER_CONFIG[provider]["models"]
             if isinstance(provider_models, dict):
                 model_labels = list(provider_models.keys())
-                selected_model_label = st.selectbox("Model", model_labels)
+                selected_model_label = st.selectbox("Model", model_labels, help="Specific model version.")
                 model_name = provider_models[selected_model_label]
             else:
-                model_name = st.selectbox("Model", provider_models)
+                model_name = st.selectbox("Model", provider_models, help="Specific model version.")
             st.caption(PROVIDER_CONFIG[provider]["help"])
             st.link_button("Get an API key", PROVIDER_CONFIG[provider]["key_url"], use_container_width=True)
-            api_key = st.text_input(PROVIDER_CONFIG[provider]["key_label"], type="password", help="Used only for this browser session. It is not saved or exposed.")
+            api_key = st.text_input(
+                PROVIDER_CONFIG[provider]["key_label"],
+                type="password",
+                help="Used only for this browser session. It is never saved to disk or exported in dossiers."
+            )
 
         run = st.button("Generate planning dossier", type="primary", use_container_width=True)
 
