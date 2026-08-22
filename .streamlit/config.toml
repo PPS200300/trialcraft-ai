@@ -1,0 +1,13 @@
+[theme]
+base = "light"
+primaryColor = "#245443"
+backgroundColor = "#FFFDFC"
+secondaryBackgroundColor = "#D9DED5"
+textColor = "#17231E"
+borderColor = "#AEB8AD"
+dataframeBorderColor = "#B8C4B9"
+dataframeHeaderBackgroundColor = "#E4EAE2"
+showWidgetBorder = true
+showSidebarBorder = true
+baseRadius = "0.25rem"
+buttonRadius = "0.25rem"
