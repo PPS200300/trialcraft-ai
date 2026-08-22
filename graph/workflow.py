@@ -70,7 +70,16 @@ def _stats(state: TrialDesignState) -> dict[str, Any]:
 def _benchmarks(state: TrialDesignState) -> dict[str, Any]:
     d = state["inputs"]
     try:
-        return {"benchmark_data": fetch_benchmark_trials(d["indication"], d["phase"], 25)}
+        return {
+            "benchmark_data": fetch_benchmark_trials(
+                condition=d["indication"],
+                phase=d["phase"],
+                max_results=30,
+                status_filter=d.get("status_filter", "ALL"),
+                study_type_filter=d.get("study_type_filter", "ALL"),
+                results_only=bool(d.get("results_only", False)),
+            )
+        }
     except Exception as exc:
         return {"benchmark_data": {"trials": [], "summary": {}, "caveat": "Registry search unavailable."}, "warnings": [f"ClinicalTrials.gov search failed: {exc}"]}
 

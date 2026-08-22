@@ -12,16 +12,31 @@ def _get(module: dict[str, Any], key: str, default: Any = "—") -> Any:
     return module.get(key, default) if module else default
 
 
-def fetch_benchmark_trials(condition: str, phase: str, max_results: int = 20) -> dict[str, Any]:
-    """Fetch public registry records and retain provenance for every displayed insight."""
+def fetch_benchmark_trials(
+    condition: str,
+    phase: str,
+    max_results: int = 25,
+    status_filter: str = "ALL",
+    study_type_filter: str = "ALL",
+    results_only: bool = False,
+) -> dict[str, Any]:
+    """Fetch public registry records with advanced filters and retain provenance."""
     phase_code = phase.upper().replace(" ", "")
+    adv_filters = [f"AREA[Phase]{phase_code}"]
+    if status_filter and status_filter != "ALL":
+        adv_filters.append(f"AREA[OverallStatus]{status_filter}")
+    if study_type_filter and study_type_filter != "ALL":
+        adv_filters.append(f"AREA[StudyType]{study_type_filter}")
+
     params = {
         "query.cond": condition,
-        # The v2 API uses advanced search-area syntax; `filter.phase` was a legacy-style parameter.
-        "filter.advanced": f"AREA[Phase]{phase_code}",
+        "filter.advanced": " AND ".join(adv_filters),
         "pageSize": min(max(max_results, 1), 100),
         "format": "json",
     }
+    if results_only:
+        params["filter.hasResults"] = "true"
+
     response = requests.get(CLINICALTRIALS_API_URL, params=params, timeout=20)
     response.raise_for_status()
     payload = response.json()

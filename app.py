@@ -275,6 +275,26 @@ def sidebar_inputs() -> dict:
         )
         frameworks = core_lenses + multi_region_lenses + electronic_lenses + device_lenses
 
+        # Registry search filters
+        with st.expander("Registry Search Filters (ClinicalTrials.gov)", expanded=False):
+            status_filter = st.selectbox(
+                "Study status",
+                ["ALL", "RECRUITING", "ACTIVE_NOT_RECRUITING", "COMPLETED", "TERMINATED"],
+                index=0,
+                help="Filter ClinicalTrials.gov studies by recruitment lifecycle status."
+            )
+            study_type_filter = st.selectbox(
+                "Study modality filter",
+                ["ALL", "INTERVENTIONAL", "OBSERVATIONAL"],
+                index=0,
+                help="Filter study records by interventional trials vs observational registries."
+            )
+            results_only = st.checkbox(
+                "Only studies with posted results",
+                value=False,
+                help="Filter for registered studies that have submitted results data to ClinicalTrials.gov."
+            )
+
         with st.expander("AI Co-Pilot & Provider Keys", expanded=False):
             provider = st.selectbox(
                 "AI provider",
@@ -307,6 +327,7 @@ def sidebar_inputs() -> dict:
         "p_experimental": p_experimental, "non_inferiority_margin": non_inferiority_margin,
         "mean_difference": mean_difference, "standard_deviation": standard_deviation,
         "dropout_rate": dropout_rate, "allocation_ratio": allocation_ratio,
+        "status_filter": status_filter, "study_type_filter": study_type_filter, "results_only": results_only,
         "frameworks": frameworks, "api_key": api_key, "provider": provider, "model_name": model_name, "run": run
     }
 
@@ -413,11 +434,70 @@ def show_dashboard(state: dict) -> None:
         st.subheader(f"Statistical Feasibility: {stats.get('endpoint_type', 'Time-to-Event')}")
         st.caption(f"Method: {stats.get('method', 'Sample size calculation')} | {stats.get('primary_metric', '')}")
         
+        # Core Power Curve
         curve = stats["power_curve"]
         fig = px.line(curve, x="sample_size", y="calculated_power", markers=True, color_discrete_sequence=["#1f4438"])
         fig.add_hline(y=stats["assumptions"]["target_power"], line_dash="dot", line_color="#b68a42", annotation_text="Target Power")
-        fig.update_layout(template="simple_white", height=380, margin=dict(l=0, r=0, t=20, b=0), xaxis_title="Randomised Sample Size", yaxis_title="Calculated Power", yaxis_tickformat=".0%")
+        fig.update_layout(template="simple_white", height=350, margin=dict(l=0, r=0, t=20, b=0), xaxis_title="Randomised Sample Size", yaxis_title="Calculated Power", yaxis_tickformat=".0%")
         st.plotly_chart(fig, use_container_width=True)
+
+        # Statistical Parameters Breakdown Table
+        st.subheader("Statistical Analysis Plan (SAP) Parameters")
+        sap_rows = [
+            {"Parameter": "Primary Endpoint Type", "Value": str(stats.get("endpoint_type", "—")), "Role in Planning": "Governs statistical distribution & test statistic"},
+            {"Parameter": "Primary Effect Size Metric", "Value": str(stats.get("primary_metric", "—")), "Role in Planning": "Assumed treatment effect magnitude"},
+            {"Parameter": "Two-sided Alpha (\u03b1)", "Value": f"{stats['assumptions'].get('alpha', 0.05):.3f}", "Role in Planning": "Type I error rate threshold"},
+            {"Parameter": "Target Power (1-\u03b2)", "Value": f"{stats['assumptions'].get('target_power', 0.80):.0%}", "Role in Planning": "Probability of rejecting null when effect is true"},
+            {"Parameter": "Allocation Ratio (k = N_exp / N_ctrl)", "Value": f"{stats['assumptions'].get('allocation_ratio', 1.0):.2f}", "Role in Planning": "Randomization balance"},
+            {"Parameter": "Anticipated Dropout / Non-evaluable", "Value": f"{stats['assumptions'].get('dropout_rate', 0.10):.0%}", "Role in Planning": "Inflation factor from evaluable N to randomized N"},
+            {"Parameter": "Required Information / Events", "Value": str(stats.get("required_events", "N/A")), "Role in Planning": "Target events required for statistical maturity"},
+            {"Parameter": "Evaluable Sample Size", "Value": str(stats.get("evaluable_sample_size", "—")), "Role in Planning": "Patients completing primary endpoint evaluation"},
+            {"Parameter": "Recommended Randomized Sample Size", "Value": str(stats.get("recommended_sample_size", "—")), "Role in Planning": "Total study enrollment target (Arms: " + str(stats.get("arm_a_sample_size", "—")) + " vs " + str(stats.get("arm_b_sample_size", "—")) + ")"},
+        ]
+        st.dataframe(pd.DataFrame(sap_rows), hide_index=True, use_container_width=True)
+
+        # Interactive What-If Sensitivity Simulator
+        with st.expander("⚡ Live Sensitivity & What-If Simulator", expanded=True):
+            st.caption("Interactively test power variations across different effect sizes and dropout assumptions without re-running the full graph.")
+            c_sens1, c_sens2 = st.columns(2)
+            
+            from core.stats_engine import SurvivalAssumptions, BinaryAssumptions, ContinuousAssumptions, compute_survival_feasibility, compute_binary_feasibility, compute_continuous_feasibility
+            
+            endpoint_name = stats.get("endpoint_type", "Time-to-Event (Survival)")
+            if "Survival" in endpoint_name:
+                sim_hr = c_sens1.slider("What-If Hazard Ratio", 0.35, 0.95, float(stats["assumptions"].get("hazard_ratio", 0.70)), 0.02)
+                sim_drop = c_sens2.slider("What-If Dropout Rate", 0.00, 0.35, float(stats["assumptions"].get("dropout_rate", 0.15)), 0.01)
+                sim_res = compute_survival_feasibility(SurvivalAssumptions(
+                    alpha=stats["assumptions"]["alpha"], target_power=stats["assumptions"]["target_power"],
+                    hazard_ratio=sim_hr, allocation_ratio=stats["assumptions"]["allocation_ratio"],
+                    expected_event_proportion=stats["assumptions"]["expected_event_proportion"], dropout_rate=sim_drop
+                ))
+            elif "Binary" in endpoint_name:
+                sim_p_exp = c_sens1.slider("What-If Exp Response Rate (P_exp)", 0.10, 0.95, float(stats["assumptions"].get("p_experimental", 0.50)), 0.02)
+                sim_drop = c_sens2.slider("What-If Dropout Rate", 0.00, 0.35, float(stats["assumptions"].get("dropout_rate", 0.10)), 0.01)
+                sim_res = compute_binary_feasibility(BinaryAssumptions(
+                    alpha=stats["assumptions"]["alpha"], target_power=stats["assumptions"]["target_power"],
+                    p_control=stats["assumptions"]["p_control"], p_experimental=sim_p_exp,
+                    allocation_ratio=stats["assumptions"]["allocation_ratio"], dropout_rate=sim_drop,
+                    is_non_inferiority=stats["assumptions"].get("is_non_inferiority", False),
+                    non_inferiority_margin=stats["assumptions"].get("non_inferiority_margin", 0.10)
+                ))
+            else:
+                sim_diff = c_sens1.slider("What-If Mean \u0394", 0.10, 3.00, float(stats["assumptions"].get("mean_difference", 0.50)), 0.05)
+                sim_drop = c_sens2.slider("What-If Dropout Rate", 0.00, 0.35, float(stats["assumptions"].get("dropout_rate", 0.10)), 0.01)
+                sim_res = compute_continuous_feasibility(ContinuousAssumptions(
+                    alpha=stats["assumptions"]["alpha"], target_power=stats["assumptions"]["target_power"],
+                    mean_difference=sim_diff, standard_deviation=stats["assumptions"]["standard_deviation"],
+                    allocation_ratio=stats["assumptions"]["allocation_ratio"], dropout_rate=sim_drop,
+                    is_non_inferiority=stats["assumptions"].get("is_non_inferiority", False),
+                    non_inferiority_margin=stats["assumptions"].get("non_inferiority_margin", 0.20)
+                ))
+                
+            c_res1, c_res2, c_res3 = st.columns(3)
+            c_res1.metric("Simulated Required N", f"{sim_res['recommended_sample_size']}", delta=f"{sim_res['recommended_sample_size'] - stats['recommended_sample_size']} vs baseline", delta_color="inverse")
+            c_res2.metric("Simulated Evaluable N", f"{sim_res['evaluable_sample_size']}")
+            c_res3.metric("Simulated Events / Info", f"{sim_res['required_events']}")
+            
         st.markdown("<div class='source-note'>" + "<br>".join(stats["limitations"]) + "</div>", unsafe_allow_html=True)
 
     with tabs["Registry Benchmarks"]:
@@ -434,7 +514,7 @@ def show_dashboard(state: dict) -> None:
                 st.subheader("Registry Footprint by Country")
                 st.bar_chart(countries.set_index("Country"))
         else:
-            st.info("No matching registry records were retrieved. Check condition spelling or retry.")
+            st.info("No matching registry records were retrieved. Check condition spelling or search filters.")
 
     if blueprint:
         with tabs["Regulatory Review"]:
